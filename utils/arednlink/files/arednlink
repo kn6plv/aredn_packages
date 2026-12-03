@@ -37,6 +37,7 @@ let DEBUG = false;
 import * as fs from "fs";
 import * as socket from "socket";
 import * as uci from "uci";
+import * as ubus from "ubus";
 import * as babel from "aredn.babel";
 
 //
@@ -208,6 +209,7 @@ let channelId = 1;
 let exiting = false;
 const poller = { fn: null, len: -1 };
 const netmodes = {};
+const bus = ubus.connect();
 
 //
 // Compare two addresses and select the best/highest one.
@@ -404,12 +406,14 @@ function resourceWrite(resource, name, data)
     const entry = resource.cache[name];
     if (!entry || sprintf("%J", data) != sprintf("%J", entry.data)) {
         resource.cache[name] = { hash: hash, data: data, dirty: true };
+        bus.event("aredn.arednlink.resource", { name: resource.name, ipv4: name, updated: true });
     }
 }
 
 function resourceRemove(resource, name)
 {
     delete resource.cache[name];
+    bus.event("aredn.arednlink.resource", { name: resource.name, ipv4: name, removed: true });
     resourceUpdate(resource, resourceHash(name));
 }
 
@@ -1332,6 +1336,7 @@ signal("SIGTERM", _ => exiting = true);
 for (let r = 0; r < length(resources); r++) {
     system(`/bin/mkdir -p ${resources[r].dir}`);
     system(`/bin/rm -f ${resources[r].dir}*`);
+    bus.event("aredn.arednlink.resource", { name: resources[r].name, removed: true });
 }
 
 //
