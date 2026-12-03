@@ -394,9 +394,11 @@ function resourceUpdate(resource, hash)
     }
     if (record == "") {
         fs.unlink(`${resource.dir}${hash}`);
+        bus.event("aredn.arednlink.resource", { name: resource.name, hash: hash, updated: true });
     }
     else {
         fs.writefile(`${resource.dir}${hash}`, record);
+        bus.event("aredn.arednlink.resource", { name: resource.name, hash: hash, removed: true });
     }
 }
 
@@ -406,14 +408,12 @@ function resourceWrite(resource, name, data)
     const entry = resource.cache[name];
     if (!entry || sprintf("%J", data) != sprintf("%J", entry.data)) {
         resource.cache[name] = { hash: hash, data: data, dirty: true };
-        bus.event("aredn.arednlink.resource", { name: resource.name, ipv4: name, updated: true });
     }
 }
 
 function resourceRemove(resource, name)
 {
     delete resource.cache[name];
-    bus.event("aredn.arednlink.resource", { name: resource.name, ipv4: name, removed: true });
     resourceUpdate(resource, resourceHash(name));
 }
 
